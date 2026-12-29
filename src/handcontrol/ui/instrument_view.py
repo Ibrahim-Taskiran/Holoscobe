@@ -15,7 +15,7 @@ from typing import Callable, Optional
 
 from PySide6.QtCore import QPointF, QRectF, Qt, QTimer, Signal, Slot
 from PySide6.QtGui import QColor, QImage, QPainter, QPainterPath, QPen
-from PySide6.QtWidgets import QVBoxLayout, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from handcontrol.contracts import FrameFeatures
 from handcontrol.instrument.engine import STATUS_PAUSED
@@ -25,6 +25,7 @@ from handcontrol.instrument.geometry import Rect, normalize_fixed_rect
 from handcontrol.ui import theme
 from handcontrol.ui.preview import CameraPreviewWidget, paint_stage_card
 from handcontrol.ui.viewmodel import UiBridge
+from handcontrol.ui.widgets import button
 
 INSTRUMENT_WINDOW_TITLE_TR = "Holoscobe — Enstrüman"
 LAYOUT_LABELS_TR: dict[str, str] = {"solo": "Solo", "chord": "Akor", "fixed": "Sabit teller",
@@ -685,6 +686,7 @@ class InstrumentWindow(QWidget):
     """Top-level "Holoscobe — Enstrüman" window. Closing it hides it; the app keeps running."""
 
     closed = Signal()
+    loop_requested = Signal(str)
     fixed_rect_changed = Signal(object)     # new "Sabit teller" area from a mouse drag
     free_strings_changed = Signal(object)   # new "Serbest teller" string list from a mouse edit
 
@@ -705,6 +707,24 @@ class InstrumentWindow(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.canvas)
+        controls = QHBoxLayout()
+        controls.setContentsMargins(8, 0, 8, 4)
+        self.loop_status = QLabel()
+        self.loop_record = button("Kaydet")
+        self.loop_play = button("Döngüyü çal")
+        self.loop_clear = button("Temizle")
+        self.loop_record.setToolTip("En fazla 60 saniyelik bir döngü kaydet")
+        self.loop_clear.setToolTip("Kaydedilen döngüyü temizle")
+        controls.addWidget(self.loop_status)
+        controls.addStretch()
+        for control in (self.loop_record, self.loop_play, self.loop_clear):
+            controls.addWidget(control)
+        layout.addLayout(controls)
+        # Bound methods, not lambdas: a lambda that holds self keeps the window alive past QApplication.
+        self.loop_record.clicked.connect(self._toggle_record)
+        self.loop_play.clicked.connect(self._toggle_play)
+        self.loop_clear.clicked.connect(self._clear_loop)
+        self.set_loop_state("empty", False)
         self.canvas.fixed_rect_edited.connect(self.fixed_rect_changed)
         self.canvas.free_strings_edited.connect(self.free_strings_changed)
 
@@ -734,6 +754,26 @@ class InstrumentWindow(QWidget):
         return self.canvas.hud_lines()
 
     # ---------- slots (GUI thread) ----------
+
+    def _toggle_record(self) -> None:
+        self.loop_requested.emit("stop" if self._loop_state == "recording" else "record")
+
+    def _toggle_play(self) -> None:
+        self.loop_requested.emit("stop" if self._loop_state == "playing" else "play")
+
+    def _clear_loop(self) -> None:
+        self.loop_requested.emit("clear")
+
+    def set_loop_state(self, state: str, active: bool) -> None:
+        self._loop_state = state
+        status = {"empty": "Döngü boş", "recording": "Kaydediliyor", "ready": "Döngü hazır",
+                  "playing": "Döngü çalıyor"}
+        self.loop_status.setText(status[state])
+        self.loop_record.setText("Kaydı bitir" if state == "recording" else "Kaydet")
+        self.loop_play.setText("Durdur" if state == "playing" else "Döngüyü çal")
+        self.loop_record.setEnabled(active and state in ("empty", "recording"))
+        self.loop_play.setEnabled(active and state in ("ready", "recording", "playing"))
+        self.loop_clear.setEnabled(state != "empty")
 
     @Slot(object)
     def update_view(self, view: Optional[InstrumentView]) -> None:

@@ -165,7 +165,8 @@ class AudioOutput:
             except IndexError:
                 return
             if type(old) is AllOff:            # it was older than everything left: apply it first
-                self._overflow_alloff = old
+                if self._overflow_alloff is None or not old.loop_only:
+                    self._overflow_alloff = old
 
     def set_volume(self, v: float) -> None:
         self._synth.set_volume(v)              # single attribute assignment: thread-safe
@@ -218,7 +219,6 @@ class AudioOutput:
         self._device_name = ""
         self._sr = 0
         self._blocksize = 0
-        self._channels = 0
         self._out_lat_ms = 0.0
 
     def _reset_counters(self) -> None:
@@ -306,7 +306,6 @@ class AudioOutput:
                             kw["extra_settings"] = extra
                         self._reset_counters()
                         self._synth = synth
-                        self._channels = ch
                         self._sr = sr
                         self._last_cb = self._perf()
                         self._stopping = False

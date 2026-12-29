@@ -7,6 +7,9 @@ Not: Gerçek kamera ve ellerle donanım kabulü her iki sürümde de bir insan t
 ## [Unreleased]
 
 ### Added
+- Enstrüman: döngü kaydı. En fazla 60 saniyelik ritim kaydedilir, üstüne canlı çalınır; kayıt yalnız oturum belleğinde durur.
+- Baskın el ayarı artık imleci, tıklamayı ve sürüklemeyi de belirler; mod çarkı öbür elle açılır.
+- Takip yarım saniye zayıflarsa gösterge ne yapılacağını söyler (yaklaş, uzaklaş, elleri ayır, avucu çevir).
 - 3B tüylü kedi maskot (`handcontrol/mascot/`): masaüstü modlarında ekranın sağ alt köşesinde tıklama geçiren, odak çalmayan şeffaf pencere. Yüz (baş dönüşü, bakış, göz kırpma, çene, gülümseme, kaş), kol ve patileri gerçek zamanlı taklit eder; kimse yokken fareyi izler, imleç üstüne gelince yarı saydamlaşır; OpenGL 3.3 ile çizilir. `face_landmarker.task` modeli, `assets/mascot/` varlıkları, `scripts/cat_model.py` ve `scripts/build_mascot.py` eklendi. Model proje sahibinin kendi gri kedisidir; üçüncü taraf atfı gerektirmez.
 - Kedi artık Enstrüman ve Çizim dahil bütün modlarda görünür. Enstrüman çalışırken arkasından küçük notalar yükselir (her tel vuruşunda fazladan); çizerken patisinde seçili renkte bir fırça tutar, renk değişince fırça da değişir.
 - Çizim: sağ elle başparmak-işaret birleştirilip tutulunca renk çarkı (8 renk); ayırınca seçilir.

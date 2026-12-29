@@ -5,25 +5,11 @@ Enforces QT_QPA_PLATFORM=offscreen so no test ever opens a real window on screen
 from __future__ import annotations
 
 import os
-import sys
-from pathlib import Path
 
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-SRC_DIR = REPO_ROOT / "src"
-if str(SRC_DIR) not in sys.path:
-    sys.path.insert(0, str(SRC_DIR))
-
 import pytest  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
-
-
-def pytest_configure(config: pytest.Config) -> None:
-    config.addinivalue_line(
-        "markers",
-        "manual: interactive/manual UI showcase tests (skipped by default)",
-    )
 
 
 def pytest_collection_modifyitems(

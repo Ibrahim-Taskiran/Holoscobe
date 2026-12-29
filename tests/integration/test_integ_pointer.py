@@ -123,17 +123,16 @@ def test_calibration_bounds_are_unmirrored_settings():
     assert 0.1 < tip_u - 0.5 < 0.4 and abs(x - expected) < 20                # unconverted rect clamps to 1919
 
 
-def test_right_hand_drives_pointer_even_when_dominant_setting_is_left():
+def test_selected_left_hand_drives_pointer_and_right_hand_cannot_move_it():
     s = Settings()
     s.dominant_hand = "left"
     rig = Rig(s)
     rig.activate([hand(POINT, (450, 300), side="left")])
-    rig.run(500, lambda u: [hand(POINT, (lerp(450, 300, u), 300), side="left"),
-                            hand(POINT, (lerp(150, 250, u), 300), side="right")])
+    rig.run(500, lambda u: [hand(POINT, (lerp(450, 300, u), 300), side="left")])
     assert rig.count(A.MOVE_POINTER) > 5
 
     rig.sink.clear()
-    rig.run(500, lambda u: [hand(POINT, (lerp(300, 450, u), 300), side="left")])
+    rig.run(500, lambda u: [hand(POINT, (lerp(150, 250, u), 300), side="right")])
     assert rig.count(A.MOVE_POINTER) == 0
 
 
@@ -152,14 +151,43 @@ def test_depth_tap_through_real_feature_pipeline(rig):
     assert rig.count(A.LEFT_CLICK) == 1
 
 
-def test_pinch_no_longer_clicks_with_either_hand():
+def test_sustained_small_hand_hint_clears_on_recovery(rig):
+    rig.activate(_point(300))
+    small = _point(300, scale=12)
+    rig.run(300, small)
+    assert not rig.ctl.snapshot().tracking_hint
+    rig.run(900, small)
+    assert rig.ctl.snapshot().tracking_hint == "Elini kameraya yaklaştır"
+    rig.run(500, _point(300))
+    assert rig.ctl.snapshot().tracking_ok and not rig.ctl.snapshot().tracking_hint
+
+
+def test_overlap_hint_and_right_hand_wheel_with_left_dominance():
+    from integ_synth import V
+    from handcontrol.controller import MenuKind
+
+    rig = Rig(Settings(dominant_hand="left"))
+    left = hand(POINT, (420, 300), side="left")
+    rig.activate([left, hand(POINT, (170, 300))])
+    rig.run(900, [left, hand(V, (170, 300))])
+    assert rig.ctl.snapshot().menu.kind is MenuKind.MODE
+    rig.run(1200, [left, hand(POINT, (423, 300))])
+    assert rig.ctl.snapshot().tracking_hint == "Ellerini birbirinden ayır"
+
+
+def test_only_selected_left_hand_clicks_and_drags():
     s = Settings()
     s.dominant_hand = "left"
     rig = Rig(s)
     rig.activate([hand(POINT, (450, 300), side="left")])
     rig.run(150, [hand(PINCH, (450, 300), side="left")])
     rig.run(300, [hand(POINT, (450, 300), side="left")])
-    assert rig.count(A.LEFT_CLICK) == 0
+    assert rig.count(A.LEFT_CLICK) == 1
+    rig.run(200, [hand(PINCH, (450, 300), side="left")])
+    rig.run(600, lambda u: [hand(PINCH, (lerp(450, 350, u), 300), side="left")])
+    rig.run(300, [hand(POINT, (350, 300), side="left")])
+    assert rig.count(A.LEFT_DOWN) == rig.count(A.LEFT_UP) == 1
+    rig.sink.clear()
     rig.run(150, [hand(PINCH, (150, 300), side="right")])
     rig.run(300, [hand(POINT, (150, 300), side="right")])
     assert rig.count(A.LEFT_CLICK) == 0

@@ -2,7 +2,7 @@
 
 Laptopun mevcut dahili kamerasıyla el hareketi kullanarak Windows 11 masaüstünü kontrol eden uygulama. Harici kamera gerektirmez. İki elin on parmağını ayrı takip eder, iki monitörü destekler, kurulumdan sonra internetsiz çalışır ve ücretli hiçbir araç ya da servis gerektirmez.
 
-> **Durum: 1.1.0 ve sonrası (3B kedi maskot, Çizim modu, serbest teller, yeni arayüz). Donanım kabulü bekliyor.** Otomatik takım: **1978 otomatik test, 6 manuel test** (offscreen, sahte donanım). Dahili kamera ve gerçek ellerle kabul testleri tamamlanmadı: [ELLE_TEST.md](Docs/ELLE_TEST.md). Varsayılan dry-run Windows komutu göndermez; gerçek komutlar yalnız açık `--live` seçimi ve başarılı acil durdurma kısayolu kaydıyla kullanılabilir. Sürüm notları: [CHANGELOG.md](CHANGELOG.md).
+> **Durum: 1.1.0 ve sonrası (3B kedi maskot, Çizim modu, serbest teller, yeni arayüz). Donanım kabulü bekliyor.** Otomatik takım: **1985 otomatik test, 6 manuel test** (offscreen, sahte donanım). Dahili kamera ve gerçek ellerle kabul testleri tamamlanmadı: [ELLE_TEST.md](Docs/ELLE_TEST.md). Varsayılan dry-run Windows komutu göndermez; gerçek komutlar yalnız açık `--live` seçimi ve başarılı acil durdurma kısayolu kaydıyla kullanılabilir. Sürüm notları: [CHANGELOG.md](CHANGELOG.md).
 
 ## Ne yapar
 
@@ -36,7 +36,7 @@ Sekiz mod vardır: İşaretçi, Kaydırma, Yakınlaştırma, Ses, Pencereler, Ko
 | Enstrüman | Sağ işaret parmağıyla tele vur | Gitar sesi; Windows'a hiçbir komut gitmez (aşağıya bakın) |
 | Çizim | Sağ işaret parmağıyla havada çiz | Kamera görüntüsünün üstünde 3B mürekkep; Windows'a hiçbir komut gitmez (aşağıya bakın) |
 
-**Mod çarkı (her modda, kontrol etkinken):** Sol elle V yap (işaret + orta açık) ve yarım saniye tut; ekranın
+**Mod çarkı (her modda, kontrol etkinken):** Baskın olmayan elle V yap (işaret + orta açık) ve yarım saniye tut; ekranın
 ortasında çark açılır. V'yi bozmadan elini bir dilime götür, **yumruk yap: seçilir**. Avucu açmak ya da ortada
 yumruk yapmak vazgeçer. El kaybolursa hiçbir şey seçilmez. Dilimler: İmleç, Kaydırma, Çizim, Enstrüman, Komutlar,
 Diğer (Yakınlaştırma, Ses, Pencereler, Geri). Çark açıkken Windows'a komut gitmez, mürekkep ve ses üretilmez.
@@ -52,9 +52,12 @@ kaldığı yerden devam eder. Gerçek fareyle imleci taşıdıysan oradan devam 
 200 ms'den kısa bozulsa da bırakılmaz. Bırakmak için eli belirgin aç ya da yumruk yap.
 Ekranın sağ üstündeki gösterge anlık durumu yazar (İmleç aktif / beklemede / Takip yok).
 **Ayarlar** içinde **İmleç Türü** (Göreli / Mutlak) ve **İmleç Hızı** (0,5–2,0) seçilir.
+Takip kaybının nedeni yarım saniye boyunca aynı kalırsa sağ üst gösterge ne yapabileceğini söyler.
+Örneğin el küçük görünüyorsa kameraya yaklaştırmanı, eller örtüşüyorsa birbirinden ayırmanı ister.
 Kalibrasyon dikdörtgeni yalnız **Mutlak** türde geçerlidir (kamera alanı = ekran).
 
-Tıklamalar yalnız sağ elle ve İşaretçi modunda çalışır. Pinch sırasında imleç durur;
+İşaretçi modunda imleç, tıklama ve sürükleme için **Ayarlar → Genel → Baskın el** seçimi kullanılır.
+Varsayılan sağ eldir. Sol eli seçersen mod çarkını sağ elinle açarsın. Pinch sırasında imleç durur;
 tık pinch başındaki konuma gider. İşaret pinch'ini 0,8 sn dolmadan bırakmak sol tık,
 yerinde 0,8 sn tutmak anında ve yalnız bir kez sağ tıktır; iki hızlı pinch çift tıktır.
 Başparmağı hem işaret hem orta parmak ucuna değdirip 120 ms tutmak kavrayarak sürüklemeyi
@@ -64,7 +67,7 @@ pinch kapalıyken sağ tık oluşmadan eli 0,6 avuçtan fazla taşımak sürükl
 Sürükleme başladıktan sonra sağ tık, sağ tık oluştuktan sonra sürükleme oluşmaz.
 Açık elden başparmakla orta parmağı birleştirmek sağ tıktır (3 sn'ye kadar). Eski "işaret parmağını
 kameraya doğru itme" tıklaması varsayılan olarak kapalıdır (kamera z tahmini güvenilir
-değil). Sol el, baskın el ayarı ne olursa olsun imleci/tıklamayı yönetmez. Takip kaybında
+değil). Takip kaybında
 basılı sol tuş en geç 200 ms içinde bırakılır. Tüm hareketler tepsideki **Hareket Rehberi**
 menüsünde listelenir. Elle kontrol adımları: [ELLE_TEST.md](Docs/ELLE_TEST.md).
 
@@ -90,6 +93,12 @@ Açmak için sol şeritten, mod çarkından ya da tepsiden **Enstrüman**'ı se�
 görüntüsü, el iskeleti, parlayan teller, vuruşta kıvılcımlar, köşede çalan nota/akor. Üstteki çubukta düzen, son teli
 sil, hepsini sil, hizala, tel sayısı, tını ve ses bulunur. Baskın el ayarı "sol" ise roller yer değiştirir.
 
+**Döngü kaydı.** Enstrüman etkinken tellerin altındaki **Kaydet** düğmesine basıp ritmini çal.
+**Döngüyü çal** kaydı bitirip baştan tekrarlar. Üzerine canlı çalabilir, **Durdur** ile eşliği kesip
+sonra yeniden başlatabilirsin. **Kaydı bitir** kaydı çalmadan saklar. **Temizle** yeni kayda yer açar.
+En fazla 60 saniyelik nota ve perde bükme hareketleri o oturumun belleğinde tutulur. Duraklatınca veya
+mod değiştirince döngü durur. Enstrüman'a döndüğünde yeniden çalabilirsin.
+
 Düzenler: **Serbest teller** (varsayılan), **Sabit teller**, **Solo**, **Akor**.
 
 **Serbest tellerde notayı telin boyu belirler.** 0,15 kare yüksekliği en ince notayı (E5), 1,0 en kalın notayı (E3)
@@ -106,7 +115,7 @@ başlayınca tel donar ve gördüğün notada kalır.
 | Akor: sol eli yukarı/aşağı taşı | 4 bölgeden akor seçilir (varsayılan Em, C, G, D) |
 | Akor: sağ elle 4 telin üstünden süpür | Strum: teller kesişme sırasıyla birkaç ms arayla çalar; aşağı ve yukarı ayrılır |
 | İki elle çırp (iki elde de 4 parmak açık) | Kontrolü duraklatır / açar. Çalma pozu çırpma sayılmaz |
-| Sol elle V, sabit tut (500 ms) | Mod çarkı. Tel tutma pozu çarkı açmaz |
+| Baskın olmayan elle V, sabit tut (500 ms) | Mod çarkı. Tel tutma pozu çarkı açmaz |
 | Sabit teller: herhangi bir elin işaret parmağıyla tellerin üstünden geç | Teller ekranda durur (3-8 tel, üstteki en kalın). İki el de çalar |
 | Sabit teller: iki elle çimdikle, 0,4 sn tut, ellerini aç/kapat, bırak | Tel alanı iki çimdik noktası arasına taşınır ve boyutlanır; kaydedilir |
 | Sabit teller: pencerede fareyle sürükle (köşeden boyutlandır) | Aynı ayar fareyle |

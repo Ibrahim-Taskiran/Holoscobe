@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import math
-from handcontrol.contracts import FingerName, FingerState, HandFeatures, Handedness, Quality
+from handcontrol.contracts import FingerName, FingerState, HandFeatures, Quality
 
 
 class IndexTapRecognizer:
@@ -25,7 +25,7 @@ class IndexTapRecognizer:
     def update(self, hand: HandFeatures, t_ms: float, width: int,
                pointer: tuple[int, int]) -> tuple[bool, tuple[int, int] | None]:
         states = {f.name: f.state for f in hand.fingers}
-        pose = (hand.handedness is Handedness.RIGHT and hand.quality is Quality.USABLE
+        pose = (hand.quality is Quality.USABLE
                 and states.get(FingerName.INDEX) is FingerState.EXTENDED
                 and all(states.get(f) is FingerState.BENT for f in FingerName if f is not FingerName.INDEX))
         if not pose or len(hand.landmarks) != 21 or hand.palm_scale_px <= 0 or width <= 0:

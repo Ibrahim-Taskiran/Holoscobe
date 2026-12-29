@@ -139,9 +139,16 @@ def fixed_pitches(scale: str, low: float, count: int) -> tuple[float, ...]:
     return tuple(float(n) for n in notes[:count])
 
 
+def _scale_notes(cfg: InstrumentConfig) -> tuple[int, ...]:
+    return music.scale_pitches(cfg.scale if cfg.quantize else "chromatic", cfg.low_midi, cfg.high_midi)
+
+
 def free_pitch(seg: Seg, aspect: float, cfg: InstrumentConfig) -> float:
     """Note of a free string: its length picks one of the scale notes, longer = lower."""
-    notes = music.scale_pitches(cfg.scale if cfg.quantize else "chromatic", cfg.low_midi, cfg.high_midi)
+    return _pitch_from_length(seg, aspect, cfg, _scale_notes(cfg))
+
+
+def _pitch_from_length(seg: Seg, aspect: float, cfg: InstrumentConfig, notes: tuple[int, ...]) -> float:
     short = (cfg.free_max_length - seg_length(seg, aspect)) / (cfg.free_max_length - cfg.free_min_length)
     return float(notes[round(min(1.0, max(0.0, short)) * (len(notes) - 1))])
 
@@ -227,8 +234,10 @@ class InstrumentEngine:
         self._cfg = normalize_config(config)
         count = 4 if self._cfg.layout == "chord" else 1
         self._detectors = [CrossingDetector(k) for k in range(count)]
-        self._fixed_pitches = fixed_pitches(self._cfg.scale, self._cfg.fixed_low_midi, self._cfg.fixed_strings)
-        self._pitches = music.scale_pitches(self._cfg.scale, self._cfg.low_midi, self._cfg.high_midi)
+        pitches = fixed_pitches(self._cfg.scale, self._cfg.fixed_low_midi, self._cfg.fixed_strings)
+        self._fixed_pitches = dict(enumerate(pitches))
+        self._fixed_names = tuple(music.midi_to_name(p) for p in pitches)
+        self._pitches = _scale_notes(self._cfg)
         self._voicings = tuple(music.chord_voicing(c) for c in self._cfg.chords)
         self._filter = OneEuroFilter(self._cfg.bend_min_cutoff, self._cfg.bend_beta, 1.0,
                                      self._cfg.max_gap_ms)
@@ -312,7 +321,6 @@ class InstrumentEngine:
 
         too_close = False
         if safe:
-            p_scale = float(p_hand.palm_scale_px)  # type: ignore[union-attr]
             too_close = (dist(tip, palm) < cfg.too_close_palm_pu * s_scale                     # type: ignore[arg-type]
                          or dist(tip, thumb) < cfg.too_close_tip_pu * s_scale                  # type: ignore[arg-type]
                          or dist(tip, index) < cfg.too_close_tip_pu * s_scale                  # type: ignore[arg-type]
@@ -442,7 +450,7 @@ class InstrumentEngine:
         playing = bool(active and safe and usable)
 
         if active and safe and not duplicate:
-            self._emit(self._pick_strikes(usable, lines, t, w, h), dict(enumerate(self._fixed_pitches)), t, events, hits)
+            self._emit(self._pick_strikes(usable, lines, t, w, h), self._fixed_pitches, t, events, hits)
         elif not duplicate:
             self._picks.clear()
 
@@ -456,7 +464,7 @@ class InstrumentEngine:
             status = STATUS_NEED_HAND
         else:
             status = STATUS_READY
-        names = [music.midi_to_name(m) for m in self._fixed_pitches]
+        names = self._fixed_names
         strings = tuple(
             StringView(k, a, b, self._amplitude(k, t), names[k] if k < len(names) else "", playing)
             for k, (a, b) in enumerate(lines))
@@ -495,7 +503,7 @@ class InstrumentEngine:
         edit = self._edit
         shown = edit.strings if edit is not None else self._free
         editing = edit is not None and edit.editing
-        pitch_of = {i: free_pitch(s, aspect, cfg) for i, s in enumerate(shown)}
+        pitch_of = {i: _pitch_from_length(s, aspect, cfg, self._pitches) for i, s in enumerate(shown)}
         lines = tuple(((s[0] * w, s[1] * h), (s[2] * w, s[3] * h)) for s in shown)
         safe = not ambiguous and not gap and not editing
         playing = bool(active and safe and usable and lines)

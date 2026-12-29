@@ -33,6 +33,13 @@ def test_old_style_snapshot_falls_back() -> None:
     bridge.update_snapshot(snap())  # must not raise
 
 
+def test_tracking_hint_only_appears_during_active_tracking_loss():
+    data = dict(tracking_hint="Elini kameraya yaklaştır", tracking_ok=False)
+    assert resolve_indicator(snap(**data)).text == data["tracking_hint"]
+    assert resolve_indicator(snap(state=ControlState.PAUSED, **data)).kind == IndicatorKind.PAUSED
+    assert resolve_indicator(snap(tracking_hint=data["tracking_hint"])).kind == IndicatorKind.PARKED
+
+
 def test_cancel_toast_deduplicates() -> None:
     bridge = UiBridge()
     toast = FeedbackToast(bridge)

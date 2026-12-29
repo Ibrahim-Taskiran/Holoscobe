@@ -66,6 +66,7 @@ class Bend:
 class AllOff:
     fade_ms: float = DEFAULT_FADE_MS   # every voice fades out over this time, then is silent
     t_ms: float = 0.0
+    loop_only: bool = False
 
 
 InstrumentEvent = Union[NoteOn, Bend, AllOff]

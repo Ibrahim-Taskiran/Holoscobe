@@ -183,7 +183,7 @@ GESTURE_GUIDE_TR: tuple[tuple[str, str], ...] = (
     ("Açık elden başparmak + orta parmak", "Sağ tık (alternatif)"),
     ("Sağ yumruk tut (önce el açık olmalı)", "Ön plandaki pencereyi küçült"),
     ("Sol yumruk tut (önce el açık olmalı)", "Son küçültülen pencereyi geri aç"),
-    ("Sol elle V yap, yarım saniye tut", "Mod çarkı: V ile yönel, yumrukla seç, avucu açınca vazgeç"),
+    ("Baskın olmayan elle V yap, yarım saniye tut", "Mod çarkı: V ile yönel, yumrukla seç, avucu açınca vazgeç"),
     ("İmleci yerinde sabit tut (Bekleyerek tıkla açıksa)", "Sol tık; imlecin yanındaki halka dolunca tıklar"),
     ("Kalibrasyon dikdörtgeni", "Yalnız mutlak imleç türünde geçerli"),
 )
@@ -243,7 +243,8 @@ def resolve_indicator(snapshot: Any) -> IndicatorState:
     if getattr(snapshot, "state", None) != ControlState.ACTIVE:
         return IndicatorState(IndicatorKind.PAUSED, INDICATOR_TEXT_TR[IndicatorKind.PAUSED])
     if not getattr(snapshot, "tracking_ok", True):
-        return IndicatorState(IndicatorKind.NO_TRACKING, INDICATOR_TEXT_TR[IndicatorKind.NO_TRACKING])
+        return IndicatorState(IndicatorKind.NO_TRACKING, getattr(snapshot, "tracking_hint", "")
+                              or INDICATOR_TEXT_TR[IndicatorKind.NO_TRACKING])
     pending = str(getattr(snapshot, "pending_action", "") or "").strip()
     if pending:
         return IndicatorState(IndicatorKind.PENDING, pending)
