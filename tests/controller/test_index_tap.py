@@ -54,11 +54,16 @@ def test_slow_return_does_not_click():
     assert r.count(K.LEFT_CLICK) == 0
 
 
-def test_left_hand_never_moves_or_clicks_even_with_left_dominance():
+def test_depth_tap_follows_selected_left_hand():
     from handcontrol.contracts import Handedness
     r = Rig(cfg=tcfg(index_tap_click=True, dominant=Handedness.LEFT))
+    r.settle(pointing(hid=LEFT))
     for _ in range(20): r.frame(pointing(hid=LEFT))
     pulse(r, LEFT)
+    assert r.count(K.LEFT_CLICK) == 1
+    r.sink.clear()
+    for _ in range(20): r.frame(pointing(hid=RIGHT))
+    pulse(r, RIGHT)
     assert not r.count(K.MOVE_POINTER) and not r.count(K.LEFT_CLICK)
 
 

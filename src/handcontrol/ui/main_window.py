@@ -38,9 +38,8 @@ DRY_RUN_BANNER_TR = "Komutsuz deneme: imleç gerçekten oynamaz. Gerçek kontrol
 CONTROL_HINT_TR = ("İşaret parmağı: imleç  ·  El açık: imleç durur  ·  Kısa pinch: sol tık  ·  Uzun pinch: sağ tık  ·  "
                    "Üç parmak kavrama: sürükle  ·  Yumruk: küçült")
 INSTRUMENT_HINTS_TR = {"free": FREE_HINT_TR, "fixed": FIXED_HINT_TR,
-                       "solo": "Sol elin başparmak-işaret arası teldir, sağ işaret parmağınla vur",
-                       "chord": "Sol elin yüksekliği akoru seçer, sağ işaret parmağınla tellere vur"}
-WHEEL_HINT_TR = "Mod çarkı: sol elinle V yap, yarım saniye tut"
+                       "solo": "{other} elin başparmak-işaret arası teldir, {pick} işaret parmağınla vur",
+                       "chord": "{other} elin yüksekliği akoru seçer, {pick} işaret parmağınla tellere vur"}
 PRIMARY_MODES = (Mode.POINTER, Mode.SCROLL, Mode.INSTRUMENT, Mode.DRAWING)
 MORE_MODES = tuple(m for m in Mode if m not in PRIMARY_MODES)
 MODE_HINTS_TR = {
@@ -87,6 +86,7 @@ class MainWindow(DarkTitleBar, QMainWindow):
         self._active: Optional[bool] = None
         self._free: list[Any] = []
         self._layout = "free"
+        self._left_dominant = False
         self._loading = False
         self.setWindowTitle("Holoscobe" + (" — Canlı" if live else " — Komutsuz Deneme"))
         theme.install()
@@ -115,6 +115,7 @@ class MainWindow(DarkTitleBar, QMainWindow):
         self.ink_clear_button.clicked.connect(self.drawing.clear)
         for stage in (self.preview, self.instrument.canvas, self.drawing):
             stage.setMinimumSize(320, 200)
+        self.instrument.canvas.setMinimumHeight(0)  # leave room for transport controls in a short window
         self.stack = QStackedWidget()
         self.stack.addWidget(self.preview)
         self.stack.addWidget(self.instrument)
@@ -296,8 +297,11 @@ class MainWindow(DarkTitleBar, QMainWindow):
             self.bring_up(focus=False)
 
     def _show_hint(self, state: UiState) -> None:
-        tip = MODE_HINTS_TR.get(state.mode) or INSTRUMENT_HINTS_TR.get(self._layout, "")
-        self.hint.show_message(state.error_text or f"{tip}  ·  {WHEEL_HINT_TR}", bool(state.error_text))
+        pick, other = ("sol", "sağ") if self._left_dominant else ("sağ", "sol")
+        tip = MODE_HINTS_TR.get(state.mode) or INSTRUMENT_HINTS_TR.get(self._layout, "").format(
+            other=other.capitalize(), pick=pick)
+        wheel = f"Mod çarkı: {other} elinle V yap, yarım saniye tut"
+        self.hint.show_message(state.error_text or f"{tip}  ·  {wheel}", bool(state.error_text))
 
     def _arrange(self) -> None:
         """Hints below the stage, or beside it when that leaves the 4:3 camera picture bigger."""
@@ -333,6 +337,7 @@ class MainWindow(DarkTitleBar, QMainWindow):
         self._loading = True
         try:
             layout = self._layout = settings.instrument_layout
+            self._left_dominant = getattr(settings, "dominant_hand", "right") == "left"
             self.layout_buttons[layout].setChecked(True)
             self._free = [tuple(s) for s in settings.instrument_free_strings]
             for w in (self._free_group, self.undo_button, self.clear_button, self.snap_check):

@@ -1,11 +1,5 @@
-"""Audio test config: manual marker handling (real-device tests are skipped by default)."""
-from __future__ import annotations
-
+"""Keep hardware tests opt-in even when pytest's default addopts are cleared."""
 import pytest
-
-
-def pytest_configure(config):
-    config.addinivalue_line("markers", "manual: needs real hardware or UI; skipped by default")
 
 
 def pytest_collection_modifyitems(config, items):

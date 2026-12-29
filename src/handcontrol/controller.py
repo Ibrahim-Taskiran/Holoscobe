@@ -44,7 +44,7 @@ from handcontrol.contracts import (
 from handcontrol.dwell import DwellClicker
 from handcontrol.swipe import (COMMAND_LABELS, PROFILES, SwipeRecognizer, pinch_command, resolve_profile,
                                swipe_command)
-from handcontrol.mapping import (CalibrationRect, map_normalized, normalize_camera_point, project_to_monitors,
+from handcontrol.mapping import (CalibrationRect, clamp, map_normalized, normalize_camera_point, project_to_monitors,
                                  threshold_physical_px)
 from handcontrol.mode_wheel import (BACK as WHEEL_BACK, CANCEL as WHEEL_CANCEL, LOST_MS as WHEEL_LOST_MS, MORE as WHEEL_MORE,
                                     MORE_PAGE as WHEEL_MORE_PAGE, ModeWheel)
@@ -218,6 +218,7 @@ class ControllerSnapshot:
     last_command: str = ""         # KeyCommand value of the last dispatched command
     command_seq: int = 0           # +1 per dispatched command (toast repeats of the same command)
     swipe_profile_active: str = "" # COMMANDS mode: concrete profile in use ("slides", ...), else ""
+    tracking_hint: str = ""
 
 
 # ---------------------------------------------------------------- smoothing / rate
@@ -406,10 +407,6 @@ CLOSE_LABEL = "Kapat"
 CLOSE_CONFIRM_LABEL = "Kapatmayı onayla (1 sn basılı tut)"
 
 
-def _clamp(v: float, lo: float, hi: float) -> float:
-    return lo if v < lo else hi if v > hi else v
-
-
 def _steps(d: float, dead: float, step: float) -> int:
     if abs(d) <= dead or step <= 0:
         return 0
@@ -585,6 +582,8 @@ class Controller:
         self._release_since: Optional[float] = None   # clear release pose seen since (cursor frozen meanwhile)
         self._clutch_hand: Optional[int] = None
         self._dom_ok_ms: Optional[float] = None       # capture ms of the last frame the dominant hand was usable
+        self._hint_candidate = ""
+        self._hint_since = self._hint_last = 0.0
         self._dom_ok_id: Optional[int] = None         # ... and its hand id
         self._tracking_ok = True
         self._last_cancel = ""
@@ -619,6 +618,7 @@ class Controller:
         self._swipe_fed = self._dwell_fed = False
         try:
             self._frame(frame, tuple(events))
+            self._update_tracking_hint(frame)
         except Exception as exc:  # never let a bug keep input owned
             self._enter_fault(f"Denetleyici hatası: {type(exc).__name__}: {exc}")
         finally:
@@ -753,6 +753,7 @@ class Controller:
                 t_ms=now,
                 pointer_engaged=self._engaged and self._mode is Mode.POINTER and self._cfg.pointer_relative,
                 tracking_ok=self._tracking_ok,
+                tracking_hint=self._hint_candidate if self._hint_last - self._hint_since >= 500 else "",
                 last_cancel=self._last_cancel,
                 hold_kind=hold_kind,
                 hold_progress=hold_progress,
@@ -769,7 +770,7 @@ class Controller:
         cfg = self._cfg
 
         def frac(elapsed: float, total: float) -> float:
-            return _clamp(elapsed / total, 0.0, 1.0) if total > 0 else 1.0
+            return clamp(elapsed / total, 0.0, 1.0) if total > 0 else 1.0
 
         e = self._eng
         if e is not None:
@@ -823,6 +824,7 @@ class Controller:
         self._reset_fists()
         self._note_cancel(self._eng, "kontrol durdu")
         self._eng = None   # a held left button is released by the caller's RELEASE_ALL
+        self._hint_candidate = ""
         self._tracking_ok = True
         self._menu = None
         self._clap_pending = False
@@ -1015,7 +1017,7 @@ class Controller:
         if a is None:
             return None
         self._rel_used = True
-        return self._rel.step(t, a[0], a[1], _clamp(self._cfg.pointer_speed, 0.5, 2.0))
+        return self._rel.step(t, a[0], a[1], clamp(self._cfg.pointer_speed, 0.5, 2.0))
 
     def _rel_move_cursor(self, t: float) -> Optional[bool]:
         """Apply this frame's relative motion to the OS cursor. None: nothing to move, True: moved,
@@ -1170,9 +1172,34 @@ class Controller:
     # ------------------------------------------------------------ frame processing
 
     def _dominant(self, hands: Sequence[HandFeatures]) -> Optional[HandFeatures]:
-        # The OS pointer and its click gestures always belong to the right hand.
-        doms = [h for h in hands if h.handedness is Handedness.RIGHT]
+        doms = [h for h in hands if h.handedness is self._cfg.dominant]
         return doms[0] if len(doms) == 1 else None
+
+    def _update_tracking_hint(self, frame: FrameFeatures) -> None:
+        if self._tracking_ok or self._state is not ControlState.ACTIVE:
+            self._hint_candidate = ""
+            return
+        reasons, scene = getattr(frame, "reasons", ({}, ()))
+        hint = ""
+        if self._clock.now_ms() - frame.capture_ms <= self._cfg.stale_ms:
+            if "overlap" in scene or "merge" in scene:
+                hint = "Ellerini birbirinden ayır"
+            elif not frame.identity_ambiguous:
+                hand = self._dominant(frame.hands)
+                codes = reasons.get(hand.hand_id, ()) if hand else ()
+                if "palm_small" in codes or "palm_tiny" in codes:
+                    hint = "Elini kameraya yaklaştır"
+                elif "palm_large" in codes:
+                    hint = "Elini kameradan uzaklaştır"
+                elif "palm_edge_on" in codes:
+                    hint = "Avucunu kameraya çevir"
+        t = frame.capture_ms
+        if hint != self._hint_candidate or not 0 <= t - self._hint_last <= self._cfg.loss_timeout_ms:
+            self._hint_since = t
+        self._hint_candidate, self._hint_last = hint, t
+
+    def _other_hand(self) -> Handedness:
+        return Handedness.LEFT if self._cfg.dominant is Handedness.RIGHT else Handedness.RIGHT
 
     def _frame(self, frame: FrameFeatures, events: tuple[GestureEvent, ...]) -> None:
         now = self._clock.now_ms()
@@ -1444,7 +1471,7 @@ class Controller:
                 or not math.isfinite(dom.palm_scale_px) or dom.palm_scale_px <= 0
                 or not _pointing_pose(dom) or not math.isfinite(dom.pinch_distance)
                 or dom.pinch_distance < self._cfg.right_pinch_off_pu
-                or any(h.hand_id != dom.hand_id and h.handedness is not Handedness.LEFT for h in frame.hands)):
+                or any(h.hand_id != dom.hand_id and h.handedness is not self._other_hand() for h in frame.hands)):
             return False
         reasons, frame_reasons = getattr(frame, "reasons", ({}, ()))
         if set(reasons.get(dom.hand_id, ())) != {"bone_ratio"} or frame_reasons:
@@ -1462,13 +1489,11 @@ class Controller:
         last = self.watchdog.last_usable_ms
         return last is not None and self.watchdog.armed and now - last < self._cfg.loss_timeout_ms
 
-    @staticmethod
-    def _only_degraded(frame: FrameFeatures, events: tuple[GestureEvent, ...], hid: int) -> bool:
-        """Hand `hid` is present as a DEGRADED right hand, with no other right / unknown hand and no event
-        of its own."""
+    def _only_degraded(self, frame: FrameFeatures, events: tuple[GestureEvent, ...], hid: int) -> bool:
+        """Only the tracked dominant hand is degraded and it emitted no gesture."""
         mine = [h for h in frame.hands if h.hand_id == hid]
-        return (len(mine) == 1 and mine[0].quality is Quality.DEGRADED and mine[0].handedness is Handedness.RIGHT
-                and not any(h.hand_id != hid and h.handedness is not Handedness.LEFT for h in frame.hands)
+        return (len(mine) == 1 and mine[0].quality is Quality.DEGRADED and mine[0].handedness is self._cfg.dominant
+                and not any(h.hand_id != hid and h.handedness is not self._other_hand() for h in frame.hands)
                 and not any(ev.hand_id == hid for ev in events))
 
     def _dom_gap(self, frame: FrameFeatures, events: tuple[GestureEvent, ...]) -> bool:
@@ -2068,7 +2093,7 @@ class Controller:
             e = _Eng(_EngKind.VOLUME, dom.hand_id, ev.t_ms, base=self._palm_y(dom, frame),
                      rate=_Rate(self._cfg.volume_updates_per_s))
             try:
-                e.base_level = _clamp(float(self._volume.get_volume()), 0.0, 1.0)
+                e.base_level = clamp(float(self._volume.get_volume()), 0.0, 1.0)
             except Exception:
                 self._block(e, "Ses düzeyi okunamadı")
             self._eng = e
@@ -2250,7 +2275,7 @@ class Controller:
             d = e.base - self._palm_y(hand, frame)
             dz = cfg.volume_dead_zone_norm
             eff = 0.0 if abs(d) <= dz else math.copysign(abs(d) - dz, d)
-            value = _clamp(e.base_level + eff * cfg.volume_gain, 0.0, 1.0)
+            value = clamp(e.base_level + eff * cfg.volume_gain, 0.0, 1.0)
             ref = e.last_value if e.last_value is not None else e.base_level
             if value == ref or (abs(value - ref) < cfg.volume_min_delta and value not in (0.0, 1.0)):
                 return
@@ -2382,8 +2407,8 @@ class Controller:
         if m.anchor is None:
             m.anchor = uv
         g = self._cfg.menu_gain
-        m.pointer = (_clamp(0.5 + (uv[0] - m.anchor[0]) * g, 0.0, 1.0),
-                     _clamp(0.5 + (uv[1] - m.anchor[1]) * g, 0.0, 1.0))
+        m.pointer = (clamp(0.5 + (uv[0] - m.anchor[0]) * g, 0.0, 1.0),
+                     clamp(0.5 + (uv[1] - m.anchor[1]) * g, 0.0, 1.0))
         n = len(m.items)
         idx = min(n - 1, int(m.pointer[1] * n))
         if idx != m.hovered:
@@ -2454,7 +2479,7 @@ class Controller:
         if m is None:
             return None
         hold = self._cfg.close_hold_ms if m.hold_t0 is not None else 0.0
-        prog = _clamp((max(now, m.hold_now) - m.hold_t0) / hold, 0.0, 1.0) if hold > 0 else 0.0
+        prog = clamp((max(now, m.hold_now) - m.hold_t0) / hold, 0.0, 1.0) if hold > 0 else 0.0
         return MenuSnapshot(
             kind=m.kind,
             items=tuple(m.items),

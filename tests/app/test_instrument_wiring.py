@@ -195,6 +195,44 @@ def test_strikes_reach_audio_and_view_while_sink_gets_no_input(qt):
         rt.close()
 
 
+def test_loop_controls_play_along_stop_and_keep_the_take_after_pause(qt):
+    from handcontrol.ui.instrument_view import InstrumentWindow
+
+    rt, _ = make_runtime(qt)
+    try:
+        activate_instrument(rt)
+        ins = rt.instrument
+        window = InstrumentWindow(rt.bridge)
+        ins.attach(window)
+        now = [10.0]
+        ins.session._clock = lambda: now[0]
+        window.loop_record.click()
+        QApplication.processEvents()
+        assert window.loop_status.text() == "Kaydediliyor"
+        for i, y in enumerate((150, 180, 210, 240, 270, 300, 330)):
+            ins.session.on_frame(_frame(1000 + i * 33, y), (), rt.pipeline.controller.snapshot())
+        now[0] += 0.5
+        window.loop_play.click()
+        QApplication.processEvents()
+        assert window.loop_status.text() == "Döngü çalıyor" and ins._loop_timer.isActive()
+        notes = [ev for ev in ins.audio.events if isinstance(ev, NoteOn)]
+        assert len(notes) == 2 and notes[0].midi == notes[1].midi
+        assert notes[0].string >= 0 > notes[1].string
+        window.loop_play.click()
+        QApplication.processEvents()
+        assert ins.audio.events[-1].loop_only and not ins._loop_timer.isActive()
+        window.loop_play.click()
+        rt.pipeline.pause("test")
+        QApplication.processEvents()
+        assert isinstance(ins.audio.events[-1], AllOff) and not ins.audio.events[-1].loop_only
+        assert window.loop_status.text() == "Döngü hazır" and not window.loop_play.isEnabled()
+        window.loop_clear.click()
+        QApplication.processEvents()
+        assert window.loop_status.text() == "Döngü boş"
+    finally:
+        rt.close()
+
+
 def test_audio_failure_keeps_the_strings_notifies_once_and_retries(qt):
     rt, notes = make_runtime(qt, audio_ok=False)
     try:

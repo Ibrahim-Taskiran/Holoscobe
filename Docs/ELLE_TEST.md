@@ -19,6 +19,9 @@ Bir madde başarısız olursa tanılama zip'ini ve ne yaptığını yaz.
 
 ## İşaretçi
 
+- [ ] Baskın eli Sol seç. Sol elle bir hedefe git, tıkla ve bir dosyayı sürükleyip bırak. Sağ elle V yapıp mod çarkını aç. Baskın eli Sağ seçip elleri değiştirerek tekrarla.
+- [ ] Takip zayıflayana kadar eli uzaklaştır. Yarım saniye sonra yakınlaşma ipucunu kontrol et. Ellerini üst üste getirip ayırma ipucunu, sonra normal takibe dönüşü dene.
+
 - [ ] İşaret açık, diğerleri kapalı: imleç gezer. Eli aç, başka yere götür, yeniden işaret et: kaldığı yerden devam eder.
 - [ ] Kısa pinch: tek sol tık, pinch başındaki konumda. İki hızlı pinch: çift tık.
 - [ ] Pinch'i 0,8 sn yerinde tut: tek sağ tık. Açık elden başparmak + orta: sağ tık.
@@ -32,6 +35,8 @@ Bir madde başarısız olursa tanılama zip'ini ve ne yaptığını yaz.
 - [ ] Başka uygulama: masaüstü değişir; yukarı Görev görünümü, aşağı masaüstü. Dönüş hareketi ters komut üretmez.
 
 ## Enstrüman
+
+- [ ] Kaydet ile kısa bir ritim çal, Döngüyü çal düğmesine bas ve birkaç tur üzerine melodi çal. Durdur ile eşliği kes. Modu değiştirip geri dönünce kayıt yeniden çalınabilmeli. Temizle ile yeni kayıt başlatılabilmeli.
 
 - [ ] Ayarlar > Test sesi çal: temiz ses. Çalarken `Ctrl+Alt+Shift+F12`, `Win+L`, mod değişimi: ses anında kesilir.
 - [ ] Serbest teller: uzun tel kalın, kısa tel ince. Çekerken nota telin üstünde yazar; bırakınca aynı nota kalır.

@@ -30,7 +30,7 @@ class CalibrationRect:
             raise ValueError(f"degenerate calibration rect: {self}")
 
 
-def _clamp(v: float, lo: float, hi: float) -> float:
+def clamp(v: float, lo: float, hi: float) -> float:
     return lo if v < lo else hi if v > hi else v
 
 
@@ -52,29 +52,35 @@ def contains(rect: Rect, x: int, y: int) -> bool:
 
 def clamp_to_rect(rect: Rect, x: float, y: float) -> tuple[int, int]:
     return (
-        int(round(_clamp(x, rect.left, rect.right - 1))),
-        int(round(_clamp(y, rect.top, rect.bottom - 1))),
+        int(round(clamp(x, rect.left, rect.right - 1))),
+        int(round(clamp(y, rect.top, rect.bottom - 1))),
     )
+
+
+def _nearest_pixel(
+    x: float, y: float, monitors: Sequence[Monitor],
+) -> tuple[Optional[Monitor], Optional[tuple[int, int]]]:
+    best_monitor = None
+    best_pixel = None
+    best_d = float("inf")
+    for m in monitors:
+        pixel = clamp_to_rect(m.bounds, x, y)
+        d = (pixel[0] - x) ** 2 + (pixel[1] - y) ** 2
+        if d < best_d:
+            best_monitor, best_pixel, best_d = m, pixel, d
+            if d == 0:
+                break
+    return best_monitor, best_pixel
 
 
 def nearest_monitor(x: float, y: float, monitors: Sequence[Monitor]) -> Optional[Monitor]:
     """Monitor containing (x, y), else the one whose bounds are closest."""
-    best: Optional[Monitor] = None
-    best_d = float("inf")
-    for m in monitors:
-        cx, cy = clamp_to_rect(m.bounds, x, y)
-        d = (cx - x) ** 2 + (cy - y) ** 2
-        if d < best_d:
-            best, best_d = m, d
-    return best
+    return _nearest_pixel(x, y, monitors)[0]
 
 
 def project_to_monitors(x: float, y: float, monitors: Sequence[Monitor]) -> Optional[tuple[int, int]]:
     """Keep a point inside real monitor pixels; points in gaps go to the nearest valid point."""
-    m = nearest_monitor(x, y, monitors)
-    if m is None:
-        return None
-    return clamp_to_rect(m.bounds, x, y)
+    return _nearest_pixel(x, y, monitors)[1]
 
 
 def normalize_camera_point(
@@ -95,7 +101,7 @@ def normalize_camera_point(
     c = calibration
     u = (u - c.left) / (c.right - c.left)
     v = (v - c.top) / (c.bottom - c.top)
-    return _clamp(u, 0.0, 1.0), _clamp(v, 0.0, 1.0)
+    return clamp(u, 0.0, 1.0), clamp(v, 0.0, 1.0)
 
 
 def map_normalized(u: float, v: float, monitors: Sequence[Monitor]) -> Optional[tuple[int, int]]:
@@ -103,8 +109,8 @@ def map_normalized(u: float, v: float, monitors: Sequence[Monitor]) -> Optional[
     box = bounding_rect(monitors)
     if box is None:
         return None
-    u = _clamp(u, 0.0, 1.0)
-    v = _clamp(v, 0.0, 1.0)
+    u = clamp(u, 0.0, 1.0)
+    v = clamp(v, 0.0, 1.0)
     x = box.left + u * (box.right - 1 - box.left)
     y = box.top + v * (box.bottom - 1 - box.top)
     return project_to_monitors(x, y, monitors)

@@ -438,7 +438,7 @@ class OnboardingDialog(DarkTitleBar, QDialog):
 
     def _build_modes_page(self) -> QWidget:
         return _scene_page("modes", (
-            ("more", "Mod çarkı", "Sol elinle V yap ve yarım saniye tut; V ile dilime yönel, yumrukla seç."),
+            ("more", "Mod çarkı", "Baskın olmayan elinle V yap ve yarım saniye tut; V ile dilime yönel, yumrukla seç."),
             ("scroll", "Kaydırma modu", "Pinch yap ve eli yukarı ya da aşağı taşı: sayfa dikey kayar."),
             ("commands", "Komutlar modu", "\n".join(
                 ["Sola ya da sağa kaydır: önceki / sonraki (sunum, tarayıcı, medya, masaüstü)",

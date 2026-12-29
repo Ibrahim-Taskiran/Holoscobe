@@ -13,11 +13,7 @@ from dataclasses import dataclass
 from typing import Optional, Sequence
 
 from handcontrol.contracts import Monitor
-from handcontrol.mapping import bounding_rect, project_to_monitors
-
-
-def _clamp(v: float, lo: float, hi: float) -> float:
-    return lo if v < lo else hi if v > hi else v
+from handcontrol.mapping import bounding_rect, clamp, project_to_monitors
 
 
 @dataclass(frozen=True)
@@ -33,7 +29,7 @@ class AccelCurve:
         lo, hi = self.slow_speed, self.fast_speed
         if not math.isfinite(speed) or hi <= lo:
             return self.min_gain
-        u = _clamp((speed - lo) / (hi - lo), 0.0, 1.0)
+        u = clamp((speed - lo) / (hi - lo), 0.0, 1.0)
         s = u * u * (3.0 - 2.0 * u)            # smoothstep: no step, zero slope at both ends
         return self.min_gain + (self.max_gain - self.min_gain) * s
 
@@ -115,8 +111,8 @@ def advance(pos: tuple[float, float], delta: tuple[float, float], monitors: Sequ
         # vn > 1 px: a void, not rounding; the motion is not mostly going deeper into it
         if vn > 1.0 and dn > 0.0 and -(dx * vx + dy * vy) <= 0.5 * dn * vn:
             fx, fy = float(shown[0]), float(shown[1])
-    fx = _clamp(fx + dx, box.left, box.right - 1)
-    fy = _clamp(fy + dy, box.top, box.bottom - 1)
+    fx = clamp(fx + dx, box.left, box.right - 1)
+    fy = clamp(fy + dy, box.top, box.bottom - 1)
     return (fx, fy), project_to_monitors(fx, fy, monitors)
 
 

@@ -555,7 +555,6 @@ class HintBar(QWidget):
     def __init__(self, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
         self._text, self._error, self._vertical = "", "", False
-        self._flow: Optional[QLayout] = None
         column = vbox(self, -1, 0, 0, 0, 0)
         self._body = QWidget()
         column.addWidget(self._body)

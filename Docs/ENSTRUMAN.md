@@ -82,7 +82,7 @@ Serbest teller (`instrument/freeform.py`, `engine.free_pitch`):
 | Kural | Değer |
 |---|---|
 | El çırpma | Kurulmada ve aday girişinde iki elde de ≥ 4 başparmak dışı parmak açık |
-| Mod çarkı | Sol elle V, sabit tutma (≤ 0,12 avuç kayma; diğer modlarda 0,15). Çimdiklerken açılmaz |
+| Mod çarkı | Baskın olmayan elle V, sabit tutma (≤ 0,12 avuç kayma; diğer modlarda 0,15). Çimdiklerken açılmaz |
 | Diğer modlar | Davranış değişmedi; profil her karede moddan uygulanır |
 
 ## 2. Ölçümler (bu makine, otomatik)

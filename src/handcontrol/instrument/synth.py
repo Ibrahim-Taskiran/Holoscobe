@@ -30,6 +30,7 @@ import math
 import numpy as np
 
 from .events import AllOff, Bend, NoteOn, TONES
+from .music import midi_to_hz
 
 MIDI_MIN = 22.0          # lowest pitch the delay lines are sized for (after bend)
 MIDI_MAX = 104.0         # highest pitch (keeps the loop delay >= ~15 samples at 48 kHz)
@@ -44,10 +45,6 @@ MAX_PENDING = 64
 
 _IDLE, _ACTIVE, _FADING = 0, 1, 2
 _LP5 = np.array([1.0, 4.0, 6.0, 4.0, 1.0]) / 16.0
-
-
-def midi_to_hz(midi: float) -> float:
-    return 440.0 * 2.0 ** ((midi - 69.0) / 12.0)
 
 
 class _Voice:
@@ -155,7 +152,7 @@ class GuitarSynth:
         elif t is Bend:
             self.bend(event.voice, event.semitones)
         elif t is AllOff:
-            self.all_off(event.fade_ms)
+            self.all_off(event.fade_ms, loop_only=event.loop_only)
 
     def note_on(self, midi: float, velocity: float, note_id: int, string: int = 0, delay_samples: int = 0) -> None:
         try:
@@ -192,8 +189,11 @@ class GuitarSynth:
             if e[3] == note_id:
                 e[5] = s
 
-    def all_off(self, fade_ms: float = 20.0) -> None:
-        self._pending.clear()
+    def all_off(self, fade_ms: float = 20.0, *, loop_only: bool = False) -> None:
+        if loop_only:
+            self._pending[:] = [entry for entry in self._pending if entry[4] >= 0]
+        else:
+            self._pending.clear()
         try:
             fade_ms = float(fade_ms)
         except (TypeError, ValueError):
@@ -202,7 +202,7 @@ class GuitarSynth:
             fade_ms = 20.0
         n = max(1, int(round(max(0.0, fade_ms) * self.sample_rate / 1000.0)))
         for v in self._voices:
-            if v.state != _IDLE:
+            if v.state != _IDLE and (not loop_only or v.string < 0):
                 self._fade(v, n)
 
     # ---------- voice management ----------

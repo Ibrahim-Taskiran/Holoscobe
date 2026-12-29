@@ -88,6 +88,7 @@ class InstrumentRuntime(QObject):
     note_played = Signal()             # a string was struck (tracking thread: connect to a QObject slot)
     _mode_seen = Signal(object)        # Mode, from any thread
     _audio_failed = Signal(str)        # Turkish message, from the audio side
+    _loop_changed = Signal()
 
     def __init__(self, pipeline: Any, settings: Any, *, bridge: Any = None,
                  notify: Optional[Callable[[str], None]] = None,
@@ -119,7 +120,12 @@ class InstrumentRuntime(QObject):
         self._targets: list[Any] = []          # widgets with set_camera_image(), fed while visible
         self._embedded = False                 # the window is a page of the main window
         self.engine = InstrumentEngine(instrument_config(settings))
-        self.session = InstrumentSession(self.engine, self._emit_audio, self.view_ready.emit)
+        self.session = InstrumentSession(self.engine, self._emit_audio, self.view_ready.emit,
+                                         loop_changed=self._loop_changed.emit)
+        self._loop_timer = QTimer(self)
+        self._loop_timer.setTimerType(Qt.TimerType.PreciseTimer)
+        self._loop_timer.timeout.connect(self.session.tick_loop)
+        self._loop_changed.connect(self._sync_loop, Qt.ConnectionType.QueuedConnection)
         # queued: the mode may change before the main window is attached (default mode = Enstrüman)
         self._mode_seen.connect(self._on_mode, Qt.ConnectionType.QueuedConnection)
         self.view_ready.connect(self._on_view)
@@ -213,6 +219,7 @@ class InstrumentRuntime(QObject):
     def close_audio(self) -> None:
         audio, self.audio = self.audio, None
         if audio is not None:
+            self.session.loop_command("stop")
             try:
                 audio.stop()
             except Exception:
@@ -255,7 +262,26 @@ class InstrumentRuntime(QObject):
         drawn = getattr(window, "free_strings_changed", None)
         if drawn is not None:
             drawn.connect(self.set_free_strings)
+        requested = getattr(window, "loop_requested", None)
+        if requested is not None:
+            requested.connect(self.session.loop_command)
+        self._sync_loop()
         self._apply_window_settings()
+
+    @Slot()
+    def _sync_loop(self) -> None:
+        if self._closed:
+            return
+        state, active = self.session.loop_status()
+        update = getattr(self.window, "set_loop_state", None)
+        if update is not None:
+            update(state, active)
+        if state in ("recording", "playing"):
+            interval = 8 if state == "playing" else 200
+            if not self._loop_timer.isActive() or self._loop_timer.interval() != interval:
+                self._loop_timer.start(interval)
+        else:
+            self._loop_timer.stop()
 
     def show_window(self) -> Any:
         if self.window is None:
@@ -375,6 +401,7 @@ class InstrumentRuntime(QObject):
         if self._closed:
             return
         self._closed = True
+        self._loop_timer.stop()
         self._timer.stop()
         self._retry.stop()
         try:
