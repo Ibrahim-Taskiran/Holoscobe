@@ -3,7 +3,7 @@
 Status: Phase 0 inventory, 2026-11-12. Source: installed package metadata in `.venv` (Python 3.11.18, Windows x64),
 exact versions = `requirements.lock`. This is an engineering inventory, not legal advice. Re-run it whenever the lock changes.
 
-The project's own source license is NOT chosen yet (spec §3: confirm before public distribution).
+The project's own source code is MIT licensed (see `LICENSE`). The components below keep their own licenses.
 
 ## Zero-cost check
 

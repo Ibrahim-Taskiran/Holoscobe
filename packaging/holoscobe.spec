@@ -36,7 +36,7 @@ a = Analysis(
     pathex=[str(root / "src")],
     binaries=[*mp_binaries, (str(_pa_src), _PA_DIR)],
     datas=[(str(root / "assets"), "assets"),
-           (str(root / "THIRD_PARTY_NOTICES.md"), "."), *mp_data],
+           (str(root / "THIRD_PARTY_NOTICES.md"), "."), (str(root / "LICENSE"), "."), *mp_data],
     hiddenimports=["handcontrol.app", "handcontrol.windows.startup", "cv2",
                    "PySide6.QtCore", "PySide6.QtGui", "PySide6.QtWidgets", "PySide6.QtOpenGL", "handcontrol.mascot.window",
                    "sounddevice", "_cffi_backend",

@@ -439,4 +439,4 @@ Camera Mouse, eViacam, Project Gameface ve Ultraleap TouchFree incelendi. Bu inc
 
 ## Lisans
 
-Projenin kendi kaynak lisansı henüz belirlenmedi; lisans eklenene kadar bütün hakları saklıdır. Kullanılan üçüncü taraf bileşenlerin lisansları `THIRD_PARTY_NOTICES.md` dosyasındadır.
+Projenin kendi kodu [MIT lisansı](LICENSE) ile dağıtılır. Kullanılan üçüncü taraf bileşenlerin lisansları `THIRD_PARTY_NOTICES.md` dosyasındadır.
