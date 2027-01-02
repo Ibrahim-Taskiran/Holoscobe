@@ -7,6 +7,7 @@ Not: Gerçek kamera ve ellerle donanım kabulü her iki sürümde de bir insan t
 ## [Unreleased]
 
 ### Added
+- MIT lisansı (`LICENSE`); paketlenen sürüme de eklenir.
 - Enstrüman: döngü kaydı. En fazla 60 saniyelik ritim kaydedilir, üstüne canlı çalınır; kayıt yalnız oturum belleğinde durur.
 - Baskın el ayarı artık imleci, tıklamayı ve sürüklemeyi de belirler; mod çarkı öbür elle açılır.
 - Takip yarım saniye zayıflarsa gösterge ne yapılacağını söyler (yaklaş, uzaklaş, elleri ayır, avucu çevir).
